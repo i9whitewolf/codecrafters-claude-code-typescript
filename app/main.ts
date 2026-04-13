@@ -36,6 +36,27 @@ async function main() {
           "required": ["file_path"]                                           
         }                                                                     
       }                                                                       
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "Write",
+        "description": "Write content to a file",
+        "parameters": {
+          "type": "object",
+          "required": ["file_path", "content"],
+          "properties": {
+            "file_path": {
+              "type": "string",
+              "description": "The path of the file to write to"
+            },
+            "content": {
+              "type": "string",
+              "description": "The content to write to the file"
+            }
+          }
+        }
+      }
     }
   ]
 
@@ -72,6 +93,20 @@ async function main() {
               content: file_content,
             }
           );
+        }
+        else if(message.tool_calls[i].function.name === "Write"){
+          var args: string = message.tool_calls[i].function.arguments;
+          var parsed_args = JSON.parse(args);
+          var file_path :string = parsed_args.file_path;
+          var content: string = parsed_args.content;
+
+          // write content to file
+          await fs.writeFile(file_path,content, 'utf-8');
+          messages.push({
+            role: "tool",
+            tool_call_id: message.tool_calls[i].id,
+            content: content,
+          })
         }
 
       }
