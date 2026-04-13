@@ -1,5 +1,9 @@
 import OpenAI from "openai";
 import fs from "fs/promises";
+import { exec } from "child_process";
+import { promisify } from "util";
+
+const execPromise = promisify(exec);
 
 async function main() {
   const [, , flag, prompt] = process.argv;
@@ -57,6 +61,23 @@ async function main() {
           }
         }
       }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "Bash",
+        "description": "Execute a shell command",
+        "parameters": {
+          "type": "object",
+          "required": ["command"],
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "The command to execute"
+            }
+          }
+        }
+      }
     }
   ]
 
@@ -107,6 +128,18 @@ async function main() {
             tool_call_id: message.tool_calls[i].id,
             content: content,
           })
+        }else if(message.tool_calls[i].function.name === "Bash"){
+          var args: string = message.tool_calls[i].function.arguments;
+          var command :string = JSON.parse(args).command;
+          
+          var {stdout, stderr} = await execPromise(command);
+
+          messages.push({
+            role: "tool",
+            tool_call_id: message.tool_calls[i].id,
+            content: stdout || stderr,
+          });
+
         }
 
       }
